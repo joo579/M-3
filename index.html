@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Mes Mangas</title>
+    <style>
+        /* --- Styles Généraux --- */
+        :root {
+            --primary-bg: #121212;
+            --secondary-bg: #1E1E1E;
+            --tertiary-bg: #2A2A2A;
+            --font-color: #EAEAEA;
+            --accent-color: #3498db;
+            --progress-bar-bg: #444;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--primary-bg);
+            color: var(--font-color);
+            margin: 0;
+            padding: 0 0 80px 0; /* Padding en bas pour la nav bar */
+        }
+
+        /* --- Structure des Pages --- */
+        .page {
+            display: none; /* Caché par défaut */
+            padding: 20px;
+        }
+
+        .page.active {
+            display: block; /* Affiché si actif */
+        }
+        
+        h1, h2 {
+            font-weight: 600;
+        }
+
+        /* --- Barre de Navigation --- */
+        .nav-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: var(--secondary-bg);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            border-top: 1px solid var(--tertiary-bg);
+            z-index: 1000;
+        }
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            color: #888;
+            font-size: 12px;
+            transition: color 0.3s;
+        }
+
+        .nav-item.active {
+            color: var(--font-color);
+        }
+        
+        .nav-item .icon {
+            font-size: 24px;
+        }
+
+        /* --- Page "Mes Mangas" --- */
+        #media-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .media-list-item {
+            display: flex;
+            align-items: center;
+            background-color: var(--secondary-bg);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            border: 1px solid var(--tertiary-bg);
+        }
+
+        .media-list-item-cover {
+            width: 60px;
+            height: 90px;
+            object-fit: cover;
+            border-radius: 6px;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+
+        .media-list-item-details {
+            flex-grow: 1;
+        }
+
+        .media-list-item-title {
+            font-size: 18px;
+            font-weight: 500;
+            margin: 0 0 8px 0;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 8px;
+            background-color: var(--progress-bar-bg);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: var(--accent-color);
+            border-radius: 4px;
+            transition: width 0.4s ease;
+        }
+
+        .media-list-item-volumes {
+            font-size: 12px;
+            color: #999;
+            margin-top: 8px;
+        }
+
+        /* --- Page de Détails --- */
+        #details-page .header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        
+        #details-page .back-button {
+            position: absolute;
+            top: 25px;
+            left: 20px;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        #details-media-cover {
+            width: 120px;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin: 0 auto 15px auto;
+            display: block;
+        }
+
+        #details-media-title {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .detail-toggle-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .toggle-btn {
+            flex-grow: 1;
+            padding: 10px;
+            background: var(--tertiary-bg);
+            border: 1px solid #444;
+            border-radius: 8px;
+            color: var(--font-color);
+            cursor: pointer;
+        }
+        
+        .toggle-btn.active {
+            background: var(--accent-color);
+            border-color: var(--accent-color);
+        }
+        
+        .content-selector { display: none; }
+        .content-selector.active { display: block; }
+
+        #volumes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 15px;
+        }
+        
+        .volume-label, .book-label {
+            display: block;
+            background-color: var(--tertiary-bg);
+            padding: 12px 5px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .volume-label { text-align: center; }
+        
+        .volume-checkbox, .book-checkbox { display: none; }
+
+        .volume-checkbox:checked + .volume-label,
+        .book-checkbox:checked + .book-label {
+            background-color: var(--accent-color);
+            color: white;
+        }
+        
+        #books-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+        
+        .save-button {
+            width: 100%;
+            padding: 15px;
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            background-color: var(--accent-color);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 25px;
+        }
+
+        /* --- Page "Ajouter" --- */
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; color: #aaa; }
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--tertiary-bg);
+            border: 1px solid #444;
+            border-radius: 8px;
+            color: var(--font-color);
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+        
+        #cover-preview-container {
+            width: 120px;
+            height: 180px;
+            background-color: var(--tertiary-bg);
+            border: 2px dashed #555;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        
+        #cover-preview { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
+        #cover-preview-container .icon { font-size: 40px; color: #666; }
+        #cover-input { display: none; }
+
+    </style>
+</head>
+<body>
+
+    <!-- =========== PAGE 1: MES MANGAS =========== -->
+    <div id="my-manga-page" class="page active">
+        <h1>Mes Mangas</h1>
+        <ul id="media-list"></ul>
+    </div>
+
+    <!-- =========== PAGE 2: DÉTAILS DU MÉDIA =========== -->
+    <div id="details-page" class="page">
+        <div class="header">
+            <span class="back-button" onclick="showPage('my-manga-page')">&lt;</span>
+            <img id="details-media-cover" src="" alt="Couverture">
+            <h2 id="details-media-title"></h2>
+        </div>
+        <div id="detail-toggle-buttons"></div>
+        
+        <div id="volumes-content" class="content-selector">
+            <div id="volumes-grid"></div>
+        </div>
+        
+        <div id="books-content" class="content-selector">
+             <ul id="books-list"></ul>
+        </div>
+
+        <button id="save-changes-btn" class="save-button">Sauvegarder les changements</button>
+    </div>
+
+    <!-- =========== PAGE 3: AJOUTER UN MÉDIA =========== -->
+    <div id="add-media-page" class="page">
+        <h1>Ajouter un Média</h1>
+        <form id="add-media-form">
+            <div class="form-group">
+                <label for="title-input">Titre de la série</label>
+                <input type="text" id="title-input" required>
+            </div>
+            <div class="form-group">
+                <label for="total-volumes-input">Nombre de tomes</label>
+                <input type="number" id="total-volumes-input" placeholder="Optionnel">
+            </div>
+            <div class="form-group">
+                <label for="books-input">Livres (un par ligne)</label>
+                <textarea id="books-input" placeholder="Ex: Artbook 'Visions'\nLight Novel 'The Dawn'"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Image de couverture</label>
+                <input type="file" id="cover-input" accept="image/*">
+                <label for="cover-input" id="cover-preview-container">
+                    <img id="cover-preview" src="#" alt="Aperçu" style="display:none;">
+                    <span class="icon" id="cover-icon">🖼️</span>
+                </label>
+            </div>
+            <button type="submit" class="save-button">Enregistrer</button>
+        </form>
+    </div>
+
+    <!-- =========== BARRE DE NAVIGATION =========== -->
+    <nav class="nav-bar">
+        <div class="nav-item active" data-page="my-manga-page">
+            <span class="icon">📖</span> Mes Mangas
+        </div>
+        <div class="nav-item" data-page="add-media-page">
+            <span class="icon">➕</span> Ajouter
+        </div>
+    </nav>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Éléments du DOM ---
+            const pages = document.querySelectorAll('.page');
+            const navItems = document.querySelectorAll('.nav-item');
+            const mediaList = document.getElementById('media-list');
+            const addMediaForm = document.getElementById('add-media-form');
+            
+            const detailsCover = document.getElementById('details-media-cover');
+            const detailsTitle = document.getElementById('details-media-title');
+            const toggleButtonsContainer = document.getElementById('detail-toggle-buttons');
+            const volumesGrid = document.getElementById('volumes-grid');
+            const booksList = document.getElementById('books-list');
+            const saveChangesBtn = document.getElementById('save-changes-btn');
+            
+            const coverInput = document.getElementById('cover-input');
+            const coverPreview = document.getElementById('cover-preview');
+            const coverIcon = document.getElementById('cover-icon');
+
+            // --- Base de Données (Locale) ---
+            let mediaCollection = JSON.parse(localStorage.getItem('mediaCollection')) || [];
+            let currentMediaId = null;
+
+            // --- Fonctions de Navigation ---
+            window.showPage = (pageId) => {
+                pages.forEach(page => page.classList.remove('active'));
+                document.getElementById(pageId).classList.add('active');
+
+                navItems.forEach(item => {
+                    item.classList.toggle('active', item.dataset.page === pageId);
+                });
+                window.scrollTo(0, 0);
+            };
+
+            navItems.forEach(item => {
+                item.addEventListener('click', () => showPage(item.dataset.page));
+            });
+            
+            // --- Fonctions de Rendu ---
+            const renderMyMangaPage = () => {
+                mediaList.innerHTML = '';
+                if (mediaCollection.length === 0) {
+                    mediaList.innerHTML = `<p style="text-align:center; color:#888;">Ajoutez votre premier média en cliquant sur "Ajouter".</p>`;
+                    return;
+                }
+                mediaCollection.sort((a, b) => a.title.localeCompare(b.title));
+                mediaCollection.forEach(media => {
+                    const ownedVolumes = media.ownedVolumes.length;
+                    const totalVolumes = media.totalVolumes || 0;
+                    const ownedBooks = media.ownedBooks.length;
+                    const totalBooks = media.books ? media.books.length : 0;
+                    
+                    const ownedCount = ownedVolumes + ownedBooks;
+                    const totalCount = totalVolumes + totalBooks;
+                    const progress = totalCount > 0 ? (ownedCount / totalCount) * 100 : 0;
+                    
+                    let countText = [];
+                    if (totalVolumes > 0) countText.push(`${ownedVolumes}/${totalVolumes} Tomes`);
+                    if (totalBooks > 0) countText.push(`${ownedBooks}/${totalBooks} Livres`);
+
+
+                    const li = document.createElement('li');
+                    li.className = 'media-list-item';
+                    li.dataset.id = media.id;
+                    li.innerHTML = `
+                        <img src="${media.coverImage || 'https://via.placeholder.com/60x90.png?text=Cover'}" alt="${media.title}" class="media-list-item-cover">
+                        <div class="media-list-item-details">
+                            <h3 class="media-list-item-title">${media.title}</h3>
+                            <div class="progress-bar-container">
+                                <div class="progress-bar" style="width: ${progress}%;"></div>
+                            </div>
+                            <p class="media-list-item-volumes">${countText.join(', ') || 'Aucun item'}</p>
+                        </div>
+                    `;
+                    li.addEventListener('click', () => showDetailsPage(media.id));
+                    mediaList.appendChild(li);
+                });
+            };
+
+            const showDetailsPage = (mediaId) => {
+                currentMediaId = mediaId;
+                const media = mediaCollection.find(m => m.id === mediaId);
+                if (!media) return;
+
+                detailsCover.src = media.coverImage || 'https://via.placeholder.com/120x180.png?text=Cover';
+                detailsTitle.textContent = media.title;
+                
+                // Gérer les boutons et le contenu
+                toggleButtonsContainer.innerHTML = '';
+                const volumesContent = document.getElementById('volumes-content');
+                const booksContent = document.getElementById('books-content');
+                
+                const hasVolumes = media.totalVolumes > 0;
+                const hasBooks = media.books && media.books.length > 0;
+
+                const setupContentToggle = (activeType) => {
+                     volumesContent.classList.toggle('active', activeType === 'volumes');
+                     booksContent.classList.toggle('active', activeType === 'books');
+                     toggleButtonsContainer.querySelectorAll('.toggle-btn').forEach(btn => {
+                        btn.classList.toggle('active', btn.dataset.type === activeType);
+                     });
+                }
+
+                if (hasVolumes) {
+                    volumesGrid.innerHTML = '';
+                    for (let i = 1; i <= media.totalVolumes; i++) {
+                        const isOwned = media.ownedVolumes.includes(i);
+                        volumesGrid.innerHTML += `<div><input type="checkbox" id="vol-${i}" class="volume-checkbox" ${isOwned ? 'checked' : ''} value="${i}"><label for="vol-${i}" class="volume-label">${i}</label></div>`;
+                    }
+                    if(hasBooks) {
+                        toggleButtonsContainer.innerHTML += `<button class="toggle-btn" data-type="volumes">Tomes</button>`;
+                    }
+                }
+
+                if (hasBooks) {
+                    booksList.innerHTML = '';
+                    media.books.forEach(book => {
+                        const isOwned = media.ownedBooks.includes(book.id);
+                        booksList.innerHTML += `<li><input type="checkbox" id="book-${book.id}" class="book-checkbox" ${isOwned ? 'checked' : ''} value="${book.id}"><label for="book-${book.id}" class="book-label">${book.title}</label></li>`;
+                    });
+                     if(hasVolumes) {
+                        toggleButtonsContainer.innerHTML += `<button class="toggle-btn" data-type="books">Livres</button>`;
+                    }
+                }
+                
+                toggleButtonsContainer.querySelectorAll('.toggle-btn').forEach(btn => btn.addEventListener('click', () => setupContentToggle(btn.dataset.type)));
+
+                if (hasVolumes && hasBooks) setupContentToggle('volumes');
+                else if (hasVolumes) setupContentToggle('volumes');
+                else if (hasBooks) setupContentToggle('books');
+
+                showPage('details-page');
+            };
+
+            // --- Fonctions de Données ---
+            const saveCollection = () => {
+                localStorage.setItem('mediaCollection', JSON.stringify(mediaCollection));
+            };
+
+            const addMedia = (event) => {
+                event.preventDefault();
+                const title = document.getElementById('title-input').value;
+                const totalVolumes = parseInt(document.getElementById('total-volumes-input').value) || 0;
+                const booksText = document.getElementById('books-input').value;
+                const coverImage = coverPreview.src;
+                
+                if (!title || (totalVolumes === 0 && booksText.trim() === '')) {
+                    alert("Veuillez entrer un titre et au moins un nombre de tomes ou un livre.");
+                    return;
+                }
+                
+                const books = booksText.split('\n')
+                    .map(line => line.trim())
+                    .filter(line => line)
+                    .map(line => ({ id: line.toLowerCase().replace(/\s+/g, '-'), title: line }));
+
+                const newMedia = {
+                    id: Date.now(),
+                    title,
+                    totalVolumes,
+                    coverImage: coverImage.startsWith('data:image') ? coverImage : null,
+                    ownedVolumes: [],
+                    books,
+                    ownedBooks: []
+                };
+
+                mediaCollection.push(newMedia);
+                saveCollection();
+                renderMyMangaPage();
+                addMediaForm.reset();
+                coverPreview.style.display = 'none';
+                coverIcon.style.display = 'block';
+                showPage('my-manga-page');
+            };
+            
+            const saveChanges = () => {
+                if(currentMediaId === null) return;
+                
+                const media = mediaCollection.find(m => m.id === currentMediaId);
+                
+                // Sauvegarder les tomes
+                const checkedVolumes = volumesGrid.querySelectorAll('.volume-checkbox:checked');
+                media.ownedVolumes = Array.from(checkedVolumes).map(cb => parseInt(cb.value));
+
+                // Sauvegarder les livres
+                const checkedBooks = booksList.querySelectorAll('.book-checkbox:checked');
+                media.ownedBooks = Array.from(checkedBooks).map(cb => cb.value);
+                
+                saveCollection();
+                renderMyMangaPage();
+                showPage('my-manga-page');
+            };
+
+            // --- Gestion de l'image ---
+            coverInput.addEventListener('change', (event) => {
+                const file = event.target.files[0];
+                if(file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        coverPreview.src = e.target.result;
+                        coverPreview.style.display = 'block';
+                        coverIcon.style.display = 'none';
+                    }
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            // --- Écouteurs d'Événements ---
+            addMediaForm.addEventListener('submit', addMedia);
+            saveChangesBtn.addEventListener('click', saveChanges);
+
+            // --- Initialisation ---
+            renderMyMangaPage();
+        });
+    </script>
+</body>
+</html>
